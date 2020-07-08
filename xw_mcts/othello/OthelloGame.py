@@ -30,6 +30,7 @@ class OthelloGame(Game):
 
     def getActionSize(self):
         # return number of actions
+        # total number of actions in this board
         return self.n*self.n + 1
 
     def getNextState(self, board, player, action):
@@ -45,10 +46,11 @@ class OthelloGame(Game):
 
     def getValidMoves(self, board, player):
         # return a fixed size binary vector
+        # size is the same with getActionSize; the value is 1 for valid moves in the 'board'
         valids = [0]*self.getActionSize()
         b = Board(self.n)
         b.pieces = np.copy(board)
-        legalMoves =  b.get_legal_moves(player)
+        legalMoves = b.get_legal_moves(player)
         if len(legalMoves)==0:
             valids[-1]=1
             return np.array(valids)
@@ -74,6 +76,7 @@ class OthelloGame(Game):
         return player*board
 
     def getSymmetries(self, board, pi):
+        # this is where we get the state - xw
         # mirror, rotational
         assert(len(pi) == self.n**2+1)  # 1 for pass
         pi_board = np.reshape(pi[:-1], (self.n, self.n))

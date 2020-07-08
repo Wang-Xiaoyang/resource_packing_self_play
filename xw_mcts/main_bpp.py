@@ -9,24 +9,33 @@ from binpacking.BinPackingGame import ItemsGenerator as Generator
 from binpacking.pytorch.NNet import NNetWrapper as nn
 from utils import *
 
+import torch
 import wandb
 
-wandb.init(project="ranked-reward-bin-packing")
+wandb.init(entity="xiaoyang",
+            project="ranked-reward-bin-packing")
 # wandb config parameters
-wandb.config.numIters = 200
+wandb.config.binW, wandb.config.binH = 10, 10
+wandb.config.numItems, wandb.config.numBins = 5, 1
+wandb.config.numIters = 500 #50
 wandb.config.numEps = 50
 wandb.config.epStepThreshold = 100  # choose actions greedily after # steps in one episode; set to 100: always stochastic; exploration vs exploitation
 wandb.config.updateThreshold = 0.6
 wandb.config.maxlenOfQueue = 200000
-wandb.config.numMCTSSims = 100
-wandb.config.arenaCompare = 10 # for each agent
+wandb.config.numMCTSSims = 100 #100
+wandb.config.arenaCompare = 10 #20; for each agent
 wandb.config.cpuct = 1 #?
 wandb.config.alpha = 0.75
 wandb.config.seed = 100
 wandb.config.numItersForTrainExamplesHistory = 200 # keep training samples for # iters
-wandb.config.numScoresForRank = 250
-wandb.config.binW, wandb.config.binH = 10, 10
-wandb.config.numItems, wandb.config.numBins = 2, 1
+wandb.config.numScoresForRank = 250 # total number of saved reward (for ranked reward)
+wandb.config.lr = 0.001
+wandb.config.dropout = 0.1
+wandb.config.epochs = 10
+wandb.config.batch_size = 64
+wandb.config.cuda = torch.cuda.is_available()
+wandb.config.num_channels = 256 # 512
+
 config = wandb.config
 
 log = logging.getLogger(__name__)
@@ -47,7 +56,16 @@ args = dotdict({
     'seed': config.seed,
     'numScoresForRank': config.numScoresForRank,
     'numItems': config.numItems,
-    'numBins': config.numBins
+    'numBins': config.numBins,
+
+    'lr': config.lr,
+    'dropout': config.dropout,
+    'epochs': config.epochs,
+    'batch_size': config.batch_size,
+    'cuda': config.cuda,
+    'num_channels': config.num_channels,
+    'num_items': config.numItems,
+    'num_bins': config.numBins,
 
     'checkpoint': './temp/',
     'load_model': False,
@@ -63,7 +81,7 @@ def main():
     items_list = gen.items_generator(args.seed)
 
     log.info('Loading %s...', nn.__name__)
-    nnet = nn(g)
+    nnet = nn(g, args)
 
     if args.load_model:
         log.info('Loading checkpoint "%s/%s"...', args.load_folder_file)
@@ -72,7 +90,7 @@ def main():
         log.warning('Not loading a checkpoint!')
 
     log.info('Loading the Coach...')
-    c = Coach(g, nnet, items_list, (BIN_W*BIN_H), args)
+    c = Coach(g, nnet, items_list, (config.binW*config.binH), gen, args)
 
     if args.load_model:
         log.info("Loading 'trainExamples' from file...")
