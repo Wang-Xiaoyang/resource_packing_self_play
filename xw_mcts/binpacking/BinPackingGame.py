@@ -36,7 +36,7 @@ class BinPackingGame(Game):
     def getActionSize(self):
         # return number of actions
         # total number of actions in this board
-        return self.bin_height*self.bin_width + 1 # ? do we need plus 1
+        return self.bin_height*self.bin_width + 1
 
     def getInitItems(self, items_list):
         # items_list from item generator
@@ -50,15 +50,16 @@ class BinPackingGame(Game):
         return items_list_board
 
     def getCurItem(self, items_list_board):
+        if np.min(items_list_board) == 0:
+            return self.num_items
         items_list_board = items_list_board.copy()
-        if items_list_board.shape == (9,10):
-            aaa = 1
         items_ = np.sum(np.sum(items_list_board, axis=1), axis=1) >= 0
         assert(sum(items_) == self.num_items-1)
         cur_item = list(items_).index(False)
         return cur_item
     
     def getItemsUpdated(self, items_list_board):
+        # update items without touching the board (bin).
         cur_item = self.getCurItem(items_list_board)
         items_list_board[cur_item] -= items_list_board[cur_item] # set to 0
         cur_item += 1
@@ -72,23 +73,18 @@ class BinPackingGame(Game):
 
         # if player takes action on board, return next (board,player)
         # action must be a valid move
-
-        # if an action is invalid? - must be valid
         items_list_board = np.copy(items_list_board)
         b = Bin(self.bin_width, self.bin_height)
         b.pieces = np.copy(board)
         cur_item = self.getCurItem(items_list_board)
-
-        if action == self.bin_height*self.bin_width:
-            items_list_board = self.getItemsUpdated(items_list_board)
-            return (b.pieces, items_list_board)
-        # action to move
+        assert cur_item != self.num_items #? - dowithout packing - for action 'pass'
         item = items_list_board[cur_item] # board format
         assert sum(sum(item)) < 0
         w = -sum(item[0,:])
-        h = -sum(item[:,0]) 
-        move = (int(action/self.bin_width), action%self.bin_width)
-        b.execute_move(move, w, h)
+        h = -sum(item[:,0])
+        if action != self.getActionSize()-1:
+            move = (int(action/self.bin_width), action%self.bin_width)
+            b.execute_move(move, w, h)
         items_list_board = self.getItemsUpdated(items_list_board)
         return (b.pieces, items_list_board)
 
@@ -112,7 +108,7 @@ class BinPackingGame(Game):
         # return 0 if not ended, 1 if win (higher than 0.75 reward), -1 if lost
         assert(len(total_board) == self.num_items+self.n)
         cur_item = self.getCurItem(total_board[1:])
-        if cur_item < self.num_items-1:
+        if cur_item < self.num_items:
             return 0, []
         else:
             return self.getRankedReward(total_board, items_total_area, rewards_list, alpha)

@@ -20,6 +20,7 @@ class Board():
 
         self.n = n
         # Create the empty board array.
+        # n * n board
         self.pieces = [None]*self.n
         for i in range(self.n):
             self.pieces[i] = [0]*self.n
@@ -27,8 +28,8 @@ class Board():
         # Set up the initial 4 pieces.
         self.pieces[int(self.n/2)-1][int(self.n/2)] = 1
         self.pieces[int(self.n/2)][int(self.n/2)-1] = 1
-        self.pieces[int(self.n/2)-1][int(self.n/2)-1] = -1;
-        self.pieces[int(self.n/2)][int(self.n/2)] = -1;
+        self.pieces[int(self.n/2)-1][int(self.n/2)-1] = -1
+        self.pieces[int(self.n/2)][int(self.n/2)] = -1
 
     # add [][] indexer syntax to the Board
     def __getitem__(self, index): 

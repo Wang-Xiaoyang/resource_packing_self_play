@@ -3,6 +3,7 @@ import os
 import sys
 from collections import deque
 from pickle import Pickler, Unpickler
+import random
 from random import shuffle
 
 import numpy as np
@@ -22,20 +23,24 @@ class CoachBPP():
     in Game and NeuralNet. args are specified in main.py.
     """
 
-    def __init__(self, game, nnet, items_list, total_area, args):
+    def __init__(self, game, nnet, items_list, total_area, gen, args):
         self.game = game
         self.nnet = nnet
-        self.pnet = self.nnet.__class__(self.game)  # the competitor network
+        self.args = args
+        self.pnet = self.nnet.__class__(self.game, self.args)  # the competitor network
         self.items_list = items_list # the items to be packed (w, h, a, b) from the generator
         self.items_total_area = total_area # given for simplicity; to be changed later TODO
         # Q: in BPP, we could generate different item sets. Do we treat each item set as a different problem? or do we change item sets during 
         # training?
         self.rewards_list = []
         self.ep_score = 0
-        self.args = args
         self.mcts = MCTS(self.game, self.nnet, self.args)
         self.trainExamplesHistory = []  # history of examples from args.numItersForTrainExamplesHistory latest iterations
         self.skipFirstSelfPlay = False  # can be overriden in loadTrainExamples()
+
+        self.gen = gen
+        random.seed(args.seed)
+        self.seeds = random.sample(range(0, 100), 50)
 
     def executeEpisode(self):
         """
@@ -64,7 +69,7 @@ class CoachBPP():
             bin_items_state = self.game.getBinItem(board, items_list_board)
             greedy_a = int(episodeStep < self.args.epStepThreshold)
 
-            pi = self.mcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, temp=greedy_a)
+            pi = self.mcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, greedy_a=greedy_a)
             sym = self.game.getSymmetries(board, pi)
             for b, p in sym:
                 state_sym = self.game.getBinItem(b, items_list_board)
@@ -77,10 +82,10 @@ class CoachBPP():
             r, score = self.game.getGameEnded(next_bin_items_state, self.items_total_area, self.rewards_list, self.args.alpha)
 
             if r != 0:
-                self.rewards_list.append(score)
-                # if score  = [], does len(self.rewards_list) change?
-                if len(self.rewards_list) > self.args.numScoresForRank:
-                    self.rewards_list.pop(0)
+                # self.rewards_list.append(score)
+                # # if score  = [], does len(self.rewards_list) change?
+                # if len(self.rewards_list) > self.args.numScoresForRank:
+                #     self.rewards_list.pop(0)
                 self.ep_score = score
                 return [(x[0], x[1], r) for x in trainExamples]
 
@@ -103,14 +108,27 @@ class CoachBPP():
 
                 for _ in tqdm(range(self.args.numEps), desc="Self Play"):
                     self.mcts = MCTS(self.game, self.nnet, self.args)  # reset search tree
+                    # re-generate items
+                    generator_seed = np.random.choice(self.seeds)
+                    items_list = self.gen.items_generator(generator_seed)
+                    self.items_list = np.copy(items_list)
                     # [board, action_prob, win/lose score] in iterationTrainExamples
                     iterationTrainExamples += self.executeEpisode()
                     ep_scores.append(self.ep_score)
                 
-                print('reward buffer for ranked reward: ', self.rewards_list)
-                
+                    # self.rewards_list.append(np.mean(ep_scores))
+                    self.rewards_list.append(self.ep_score)
+                    # if score  = [], does len(self.rewards_list) change?
+                    if len(self.rewards_list) > self.args.numScoresForRank:
+                        self.rewards_list.pop(0)
+                # print('reward buffer for ranked reward: ', self.rewards_list)                
                 wandb.log({"mean reward": np.mean(ep_scores)})
-                print('-----------mean reward of Iter ', i, 'is-----------', np.mean(ep_scores))
+                percentage_optim = sum([item == 1.0 for item in ep_scores]) / len(ep_scores)
+                wandb.log({"optimality percentage": percentage_optim,
+                            "min reward": np.min(ep_scores),
+                            "max reward": np.max(ep_scores)})
+                # print('-----------mean reward of Iter ', i, 'is-----------', np.mean(ep_scores))
+                
                 # save the iteration examples to the history 
                 # this is the examples used for training
                 self.trainExamplesHistory.append(iterationTrainExamples)
@@ -120,8 +138,9 @@ class CoachBPP():
                     f"Removing the oldest entry in trainExamples. len(trainExamplesHistory) = {len(self.trainExamplesHistory)}")
                 self.trainExamplesHistory.pop(0)
             # backup history to a file
-            # NB! the examples were collected using the model from the previous iteration, so (i-1)  
-            self.saveTrainExamples(i - 1)
+            # NB! the examples were collected using the model from the previous iteration, so (i-1)
+            if i % 20 == 0:  
+                self.saveTrainExamples(i - 1)
 
             # shuffle examples before training
             trainExamples = []
@@ -146,7 +165,7 @@ class CoachBPP():
                 self.nnet.load_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
             else:
                 log.info('ACCEPTING NEW MODEL')
-                self.nnet.save_checkpoint(folder=self.args.checkpoint, filename=self.getCheckpointFile(i))
+                # self.nnet.save_checkpoint(folder=self.args.checkpoint, filename=self.getCheckpointFile(i))
                 self.nnet.save_checkpoint(folder=self.args.checkpoint, filename='best.pth.tar')
 
     def getCheckpointFile(self, iteration):
@@ -194,9 +213,9 @@ class CoachBPP():
             while game_ended == 0:
                 episodeStep += 1
                 
-                temp = int(episodeStep < self.args.tempThreshold)
+                greedy_a = int(episodeStep < self.args.epStepThreshold)
 
-                pi = pmcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, temp=temp)
+                pi = pmcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, greedy_a=greedy_a)
 
                 action = np.random.choice(len(pi), p=pi)
                 board, items_list_board = self.game.getNextState(board, action, items_list_board)
@@ -217,9 +236,9 @@ class CoachBPP():
             while game_ended == 0:
                 episodeStep += 1
                 
-                temp = int(episodeStep < self.args.tempThreshold)
+                greedy_a = int(episodeStep < self.args.epStepThreshold)
 
-                pi = nmcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, temp=temp)
+                pi = nmcts.getActionProb(bin_items_state, self.items_total_area, self.rewards_list, greedy_a=greedy_a)
 
                 action = np.random.choice(len(pi), p=pi)
                 board, items_list_board = self.game.getNextState(board, action, items_list_board)
@@ -228,7 +247,7 @@ class CoachBPP():
                 game_ended, score = self.game.getGameEnded(bin_items_state, self.items_total_area, self.rewards_list, self.args.alpha)
             n_scores.append(score)
 
-        if np.mean(n_scores) > np.mean(p_scores):
+        if np.mean(n_scores) >= np.mean(p_scores):
             return 1
         else:
             return 0

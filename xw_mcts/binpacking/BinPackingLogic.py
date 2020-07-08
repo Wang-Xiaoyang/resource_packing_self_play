@@ -103,8 +103,7 @@ class Bin():
         return moves
 
     def execute_move(self, move, w, h):
-        """Perform the given move on the board; flips pieces as necessary.
-        color gives the color pf the piece to play (1=white,-1=black)
+        """Only update board (bin).
         """
         # return new board and new items_all
         # move: (i, j)

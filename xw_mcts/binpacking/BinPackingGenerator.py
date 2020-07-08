@@ -4,9 +4,9 @@ import matplotlib.patches as patches
 import matplotlib.colorbar as cbar
 
 numAxises = 2 # 2D
-numItems = 2
+numItems = 4
 binWidth, binHeight = 10, 10
-np.random.seed(100)
+np.random.seed(600)
 
 item_list = [[binWidth, binHeight, 0, 0]] # initial item equals to the bin
 
