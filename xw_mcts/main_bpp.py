@@ -41,9 +41,13 @@ wandb.config.cuda = torch.cuda.is_available()
 wandb.config.num_channels = 256 # 512
 wandb.config.nnet_type = 'ResNet'
 wandb.config.load_model = True
-wandb.config.load_folder_file = ('/home/user/Documents/resource_packing_self_play/complete_runs/run-20201109_202142-1k7mpwkl/temp','temp.pth.tar')
+# run-20201113_144028-2r6rx552 - best on test set
+# run-20201113_144231-15y0rcng
+# run-20201113_144119-2c3v5fde
+# run-20201109_202142-1k7mpwkl
+wandb.config.load_folder_file = ('/home/user/Documents/resource_packing_self_play/complete_runs/run-20201113_144231-15y0rcng/temp','temp.pth.tar')
 wandb.config.load_rewards_list = True
-wandb.config.load_rewards_list_file = '/home/user/Documents/resource_packing_self_play/complete_runs/run-20201109_202142-1k7mpwkl/temp/rewards_list_10_items.pkl'
+wandb.config.load_rewards_list_file = '/home/user/Documents/resource_packing_self_play/complete_runs/run-20201113_144231-15y0rcng/temp/rewards_list_10_items.pkl'
 config = wandb.config
 
 log = logging.getLogger(__name__)
@@ -112,10 +116,6 @@ def main():
     else:
         log.info('Not laoding reward list file')
         c = Coach(g, nnet, items_list, (config.binW*config.binH), gen, args)        
-
-    if args.load_model:
-        log.info("Loading 'trainExamples' from file...")
-        c.loadTrainExamples()
 
     # log.info('Starting the learning process 🎉')
     # c.learn()
