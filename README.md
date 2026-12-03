@@ -30,6 +30,10 @@ On Linux or macOS, use `python3.11 -m venv .venv` and `.venv/bin/python` instead
 
 They check that the item generator tiles the bin, that legal moves on an empty bin place the whole item, that random episodes terminate with zero reward for incomplete packings and at most 1 otherwise, and that MCTS (driven by a dummy network) returns a probability distribution over legal moves only.
 
+### Known issues
+
+`Bin.get_moves_for_square` (`xw_mcts/binpacking/BinPackingLogic.py`) accepts a placement when the item's columns contain enough empty cells, without checking that enough whole rows are free. In that case only part of the item is placed and the rest is discarded. The results in the paper were produced with this behaviour, and it is kept unchanged so that the code matches the paper. It can only lower rewards, never raise them: an episode that discards part of an item ends with an incomplete packing, which scores 0. The test `test_valid_move_on_partly_filled_bin_places_the_whole_item` documents the issue and is marked as an expected failure.
+
 ----Please ignore----
 
 `master`: not in use.
