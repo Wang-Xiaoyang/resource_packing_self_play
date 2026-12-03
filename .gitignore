@@ -11,3 +11,7 @@ checkpoints/
 # For PyCharm users
 .idea/
 
+
+# local virtualenv and test cache
+.venv/
+.pytest_cache/

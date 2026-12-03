@@ -212,9 +212,9 @@ class BinPackingGame(Game):
             return np.random.choice([1, -1], p=[0.5, 0.5]), r
 
     def stringRepresentation(self, board):
-        board_ = np.array([]).tostring()
+        board_ = np.array([]).tobytes()
         for i in board:
-            board_ += i.tostring()
+            board_ += i.tobytes()
         return board_
 
     def stringRepresentationReadable(self, board):
