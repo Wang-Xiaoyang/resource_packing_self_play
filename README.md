@@ -1,5 +1,7 @@
 ## resource_packing_self_play
 
+![tests](https://github.com/Wang-Xiaoyang/resource_packing_self_play/actions/workflows/tests.yml/badge.svg)
+
 This is the code of our paper "Self-play learning strategies for resource assignment in Open-RAN networks".
 
 Please use different branches for training, testing (validation), and comparison with heuristic methods.
@@ -13,6 +15,20 @@ Please use different branches for training, testing (validation), and comparison
 `HVRAA-heuristics`: heuristic method.
 
 `lego-heuristic`: heuristic method.
+
+### Running the tests
+
+The tests need only numpy and pytest (no GPU, torch or wandb). From the repository root:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "numpy<2" pytest
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+On Linux or macOS, use `python3.11 -m venv .venv` and `.venv/bin/python` instead.
+
+They check that the item generator tiles the bin, that legal moves on an empty bin place the whole item, that random episodes terminate with zero reward for incomplete packings and at most 1 otherwise, and that MCTS (driven by a dummy network) returns a probability distribution over legal moves only.
 
 ----Please ignore----
 
